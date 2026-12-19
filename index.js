@@ -39,7 +39,6 @@ app.post("/link", async (req, res) => {
   });
   const { url } = req.body;
   const result = await validateUrl(url)
-  console.log(result)
   if (result.valid === false) {
     return res.status(400).json({ message: result.message || "Something went wrong" })
   }
