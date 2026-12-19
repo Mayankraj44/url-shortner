@@ -3,8 +3,8 @@ import dotenv from "dotenv";
 import path from "path";
 import mongoose from "mongoose";
 import { nanoid } from "nanoid";
-import urlExist from "url-exist";
 import URL from "./models/urlModel.js";
+import { validateUrl } from "./utils/helper.js";
 
 const __dirname = path.resolve();
 
@@ -25,32 +25,29 @@ mongoose.connect(process.env.MONGO_DB_URI, (err) => {
 });
 
 // Middleware to validate url
-const validateURL = async (req, res, next) => {
-  const { url } = req.body;
-  const isExist = await urlExist(url);
-  if (!isExist) {
-    return res.json({ message: "Invalid URL", type: "failure" });
-  }
-  next();
-};
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/index.html");
 
 });
 
-app.post("/link", validateURL, (req, res) => {
-  
+app.post("/link", async (req, res) => {
+
   res.set({
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
-});
+  });
   const { url } = req.body;
+  const result = await validateUrl(url)
+  console.log(result)
+  if (result.valid === false) {
+    return res.status(400).json({ message: result.message || "Something went wrong" })
+  }
 
   // Generate a unique id to identify the url in the database
   let id = nanoid(7);
 
-  let newURL = new URL({ url, id });
+  let newURL = new URL({ url: result?.normalizedUrl || url, id });
   try {
     newURL.save();
   } catch (err) {
